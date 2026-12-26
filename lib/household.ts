@@ -99,6 +99,10 @@ function decimalTenth(numerator: bigint, denominator: bigint): string | null {
 }
 
 export interface HouseholdOverview {
+  expenses: {
+    total: string;
+    shares: Record<"essential" | "discretionary" | "repayments", string | null>;
+  } | null;
   surplus: string | null;
   netWorth: string | null;
   emergencyMonths: string | null;
@@ -111,9 +115,19 @@ export function assessHousehold(snapshot: HouseholdSnapshot): HouseholdOverview 
   validateSnapshot(snapshot);
   const m = Object.fromEntries(moneyFields.map(f => [f.key, amount(snapshot[f.key])])) as Record<MoneyField, bigint | null>;
   const missing = moneyFields.filter(f => m[f.key] === null).map(f => f.label);
+  let expenses: HouseholdOverview["expenses"] = null;
   let surplus: string | null = null;
-  if (m.income !== null && m.essential !== null && m.discretionary !== null && m.repayments !== null) {
-    surplus = (m.income - m.essential - m.discretionary - m.repayments).toString();
+  if (m.essential !== null && m.discretionary !== null && m.repayments !== null) {
+    const total = m.essential + m.discretionary + m.repayments;
+    expenses = {
+      total: total.toString(),
+      shares: {
+        essential: decimalTenth(m.essential * 100n, total),
+        discretionary: decimalTenth(m.discretionary * 100n, total),
+        repayments: decimalTenth(m.repayments * 100n, total),
+      },
+    };
+    if (m.income !== null) surplus = (m.income - total).toString();
   }
   const netWorth = m.assets === null || m.liabilities === null ? null : (m.assets - m.liabilities).toString();
   const essentialWithDebt = m.essential === null || m.repayments === null ? null : m.essential + m.repayments;
@@ -121,5 +135,5 @@ export function assessHousehold(snapshot: HouseholdSnapshot): HouseholdOverview 
     : decimalTenth(m.liquidSavings, essentialWithDebt);
   const debtPercent = m.repayments === null || m.income === null ? null
     : decimalTenth(m.repayments * 100n, m.income);
-  return { surplus, netWorth, emergencyMonths, debtPercent, missing, overdue: snapshot.overdue };
+  return { expenses, surplus, netWorth, emergencyMonths, debtPercent, missing, overdue: snapshot.overdue };
 }

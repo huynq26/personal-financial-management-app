@@ -82,6 +82,14 @@ select{cursor:pointer}
 .result-item{border:1px solid var(--line);border-radius:12px;padding:17px 14px;min-height:109px}
 .result-item span{font-size:12px;line-height:1.4;color:var(--muted);display:block;margin-bottom:9px}
 .result-item strong{font-size:clamp(15px,1.8vw,21px);letter-spacing:-.4px;overflow-wrap:anywhere}
+.expenses{border-top:1px solid var(--line);margin-top:20px;padding-top:20px;font-variant-numeric:tabular-nums}
+.expenses h3,.expenses dl,.expenses dd{margin:0}
+.expense-total,.expenses dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;overflow-wrap:anywhere}
+.expense-total{margin:6px 0 16px;color:var(--green-dark)}
+.expenses dl>div{font-size:13px;margin-top:12px}
+.expenses dd strong{color:var(--green-dark);display:inline-block;min-width:6ch;text-align:right}
+.expenses dd[aria-hidden]{width:100%}
+.expenses meter{display:block;width:100%;height:12px;accent-color:var(--green)}
 .backup-panel p:not(.overline){font-size:13px;color:var(--muted);line-height:1.65}
 .divider{height:1px;background:var(--line);margin:20px 0}
 .footer-note{color:var(--muted);font-size:12px;text-align:center;margin:38px 0 8px}

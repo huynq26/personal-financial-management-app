@@ -59,3 +59,32 @@ test("vault documents reject mismatched or invalid monthly keys", () => {
   }));
   validateDocument({ version: 1, snapshots: { "2026-11": sample() } });
 });
+
+test("EXP-01/02: only monthly outflows contribute, independent of income and balances", () => {
+  const { expenses } = assessHousehold({ ...sample(), income: "" });
+  assert.deepEqual(expenses, {
+    total: "31000000",
+    shares: { essential: "58.1", discretionary: "25.8", repayments: "16.1" },
+  });
+});
+
+test("EXP-03: a missing category differs from zero and invalid input fails validation", () => {
+  for (const key of ["essential", "discretionary", "repayments"]) {
+    assert.equal(assessHousehold({ ...sample(), [key]: "" }).expenses, null);
+    assert.throws(() => assessHousehold({ ...sample(), [key]: "-1" }));
+  }
+  const zero = { ...sample(), essential: "0", discretionary: "0", repayments: "0" };
+  assert.deepEqual(assessHousehold(zero).expenses, {
+    total: "0", shares: { essential: null, discretionary: null, repayments: null },
+  });
+  assert.deepEqual(assessHousehold({ ...zero, discretionary: "1" }).expenses?.shares,
+    { essential: "0.0", discretionary: "100.0", repayments: "0.0" });
+});
+
+test("EXP-04: totals remain exact above 20 digits and shares round independently", () => {
+  const max = "99999999999999999999";
+  const result = assessHousehold({ ...sample(), essential: max, discretionary: max, repayments: max });
+  assert.equal(result.expenses?.total, "299999999999999999997");
+  assert.equal(result.expenses?.shares.repayments, "33.3");
+  assert.equal(result.surplus, "-299999999999954999997");
+});
