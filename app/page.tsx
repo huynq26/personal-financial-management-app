@@ -34,6 +34,12 @@ function friendlyError(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
+const expenseCategories = [
+  ["essential", "Essential spending"],
+  ["discretionary", "Other spending"],
+  ["repayments", "Debt payments"],
+] as const;
+
 export default function Home() {
   const [stage, setStage] = useState<Stage>("loading");
   const [passphrase, setPassphrase] = useState("");
@@ -65,6 +71,7 @@ export default function Home() {
   }, []);
 
   const overview = useMemo(() => assessHousehold(form), [form]);
+  const { expenses } = overview;
 
   function enterReady(doc: VaultDocument, key: CryptoKey, envelope: VaultEnvelope) {
     const months = Object.keys(doc.snapshots).sort().reverse();
@@ -397,6 +404,32 @@ export default function Home() {
                   <div className="result-item"><span>Debt-payment share of income</span><strong>{overview.debtPercent === null ? "Unavailable" : overview.debtPercent + "%"}</strong></div>
                 </div>
                 <p className="hint">Cash-flow = net income − essential spending − optional spending − required debt payments. Emergency coverage uses accessible savings, not property value.</p>
+                <section className="expenses" aria-labelledby="expenses-title">
+                  <h3 id="expenses-title">Monthly expenses</h3>
+                  {!expenses ? (
+                    <p className="hint">Enter all three expenses for {form.month} to see the breakdown. Enter 0 if a category has no spending.</p>
+                  ) : (
+                    <>
+                      <p className="expense-total">Total for {form.month} <strong>{formatVnd(expenses.total)}</strong></p>
+                      {expenses.total === "0" ? (
+                        <p className="hint">No expenses this month.</p>
+                      ) : (
+                        <dl>
+                          {expenseCategories.map(([key, label]) => {
+                            const share = expenses.shares[key];
+                            return (
+                              <div key={key}>
+                                <dt>{label}</dt>
+                                <dd>{formatVnd(form[key])} <strong>{share}%</strong></dd>
+                                <dd aria-hidden="true"><meter min={0} max={100} value={Number(share)} /></dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
+                      )}
+                    </>
+                  )}
+                </section>
               </section>
               <section className="panel backup-panel" aria-labelledby="backup-title">
                 <p className="overline">03 · BACKUP & PRIVACY</p>

@@ -238,3 +238,41 @@ test("browser: failed encrypted storage write retains the unsaved form", async (
   await expect(page.getByText("Unsaved edits")).toBeVisible();
   await expect(page.locator("#income")).toHaveValue("222");
 });
+
+test("EXP-01–04: monthly expenses follow edits and saved months on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await page.locator("#vault-passphrase").fill(PASSPHRASE);
+  await page.locator("#confirm-passphrase").fill(PASSPHRASE);
+  await page.getByRole("button", { name: "Create encrypted vault" }).click();
+  const panel = page.getByRole("region", { name: "Monthly expenses" });
+  const month = page.locator("#month");
+  await expect(panel).toContainText("Enter all three expenses");
+  await month.fill("2026-04");
+  await page.getByRole("button", { name: "Load sample values" }).click();
+  await expect(panel).toContainText("Total for 2026-04 31.000.000 ₫");
+  await expect(panel.locator("dl > div")).toHaveText([
+    /Essential spending\s*18\.000\.000 ₫ 58\.1%/,
+    /Other spending\s*8\.000\.000 ₫ 25\.8%/,
+    /Debt payments\s*5\.000\.000 ₫ 16\.1%/,
+  ]);
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: "Encrypt & save on device" }).click();
+  await expect(page.getByText("Encrypted snapshot saved on this device.")).toBeVisible();
+  await month.fill("2026-05");
+  await expect(panel).toContainText("Enter all three expenses");
+  await expect(panel).not.toContainText("31.000.000");
+  for (const key of ["essential", "discretionary", "repayments"]) {
+    await page.locator("#" + key).fill("0");
+  }
+  await expect(panel).toContainText("Total for 2026-05 0 ₫");
+  await expect(panel).not.toContainText("%");
+  await page.locator("#essential").fill("10");
+  await expect(panel).toContainText("100.0%");
+  await page.locator("#repayments").fill("");
+  await expect(panel).not.toContainText("%");
+  page.once("dialog", dialog => void dialog.accept());
+  await month.fill("2026-04");
+  await expect(panel).toContainText("31.000.000 ₫");
+  await expect(panel).toContainText("58.1%");
+});
